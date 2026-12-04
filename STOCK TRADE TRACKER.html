@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -285,6 +285,11 @@
       border: 1px solid rgba(239, 68, 68, 0.35);
       padding: 6px 10px;
       font-size: 0.78rem;
+    }
+
+    .btn-edit {
+      background: #6a3fd0;
+      color: #ffffff;
     }
 
     .btn-secondary {
@@ -778,6 +783,16 @@
     .plan-box span { display: block; font-size: 0.66rem; color: var(--muted); }
     .plan-box b { display: block; font-size: 0.95rem; margin-top: 2px; white-space: nowrap; }
     @media (max-width: 700px) { .plan-row { min-width: 0; } }
+    /* ===== PC: Journal uses the full width, Action buttons always visible ===== */
+    @media (min-width: 701px) {
+      body[data-tab="projection"] .container { max-width: none; padding: 0 10px; }
+      #trackerTable { min-width: 0; font-size: 0.78rem; }
+      #trackerTable th, #trackerTable td { padding: 8px 5px; }
+      #trackerTable th { font-size: 0.68rem; }
+      #trackerTable td:last-child > div { flex-direction: column; gap: 6px !important; }
+      #trackerTable th:last-child, #trackerTable td:last-child { position: sticky; right: 0; background: var(--card); z-index: 2; }
+      #trackerTable th:last-child { background: #0f172a; }
+    }
   </style>
 </head>
 <body data-tab="dashboard">
@@ -800,7 +815,7 @@
   <nav class="tabs">
     <button class="tab-btn active" data-tab="dashboard"><span class="ic">📊</span>Home</button>
     <button class="tab-btn" data-tab="entry"><span class="ic">✍️</span>Entry</button>
-    <button class="tab-btn" data-tab="projection"><span class="ic">🚀</span>Journey</button>
+    <button class="tab-btn" data-tab="projection"><span class="ic">🚀</span>Journal</button>
     <button class="tab-btn" data-tab="stats"><span class="ic">🧮</span>Stats</button>
     <button class="tab-btn" data-tab="settings"><span class="ic">⚙️</span>Settings</button>
   </nav>
@@ -828,6 +843,11 @@
             <div class="progress-bar" id="kpiProgressBar"></div>
           </div>
         </div>
+      </div>
+
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div class="card-title" style="margin:0; font-size:0.9rem;">Booked Profit</div>
+        <div class="card-value green" id="kpiBooked">₹0</div>
       </div>
 
       <!-- Segment Wise Net P&L Summary -->
@@ -880,7 +900,7 @@
               </tr>
               <tr>
                 <td class="metric-name">Total Cash Deposits</td>
-                <td class="metric-val green" id="mTotalDeposit">₹0</td>
+                <td class="metric-val accent" id="mTotalDeposit">₹0</td>
               </tr>
               <tr>
                 <td class="metric-name">Total Cash Withdrawals</td>
@@ -933,6 +953,17 @@
             </tbody>
           </table>
         </div>
+      </div>
+      <!-- PERFORMANCE / PROJECTION GRAPH -->
+      <div class="card">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <h2 style="font-size: 1.1rem;">Performance &amp; Compounding Projection Graph</h2>
+            <p class="card-sub" id="projSummary">Calculating...</p>
+          </div>
+          <div class="badge" id="projDaysBadge">0 Trading Days Left</div>
+        </div>
+        <canvas id="projCanvas" width="960" height="360"></canvas>
       </div>
     </section>
 
@@ -1104,7 +1135,7 @@
       <!-- Req 2: OLD ENTRIES AT BOTTOM OF ENTRY TAB -->
       <div class="card old-entries-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <h3 style="font-size:0.95rem;">Old Entries (Recent Logs)</h3>
+          <h3 style="font-size:0.95rem;">Recent Logs</h3>
           <span class="card-sub" id="oldEntriesCount" style="margin:0;">0 entries</span>
         </div>
         <div id="oldEntriesList"></div>
@@ -1161,13 +1192,15 @@
               <th>Date</th>
               <th>Status</th>
               <th>Opening (<svg class="rupee-svg" viewBox="0 0 14 18" aria-label="₹"><path d="M1 1h12v2H8.9c.7.7 1.1 1.6 1.2 2.7H13v2h-2.9c-.3 2.5-2.3 4.2-5.2 4.4L10.8 17H8.1L2.2 11.7V9.9h2.2c2.1 0 3.4-.9 3.7-2.2H1v-2h7c-.3-1.2-1.5-2-3.5-2H1V1z"/></svg>)</th>
-              <th>Trading P&amp;L (<svg class="rupee-svg" viewBox="0 0 14 18" aria-label="₹"><path d="M1 1h12v2H8.9c.7.7 1.1 1.6 1.2 2.7H13v2h-2.9c-.3 2.5-2.3 4.2-5.2 4.4L10.8 17H8.1L2.2 11.7V9.9h2.2c2.1 0 3.4-.9 3.7-2.2H1v-2h7c-.3-1.2-1.5-2-3.5-2H1V1z"/></svg>)</th>
+              <th>Profit / Loss</th>
               <th>Deposit (<svg class="rupee-svg" viewBox="0 0 14 18" aria-label="₹"><path d="M1 1h12v2H8.9c.7.7 1.1 1.6 1.2 2.7H13v2h-2.9c-.3 2.5-2.3 4.2-5.2 4.4L10.8 17H8.1L2.2 11.7V9.9h2.2c2.1 0 3.4-.9 3.7-2.2H1v-2h7c-.3-1.2-1.5-2-3.5-2H1V1z"/></svg>)</th>
               <th>Withdraw (<svg class="rupee-svg" viewBox="0 0 14 18" aria-label="₹"><path d="M1 1h12v2H8.9c.7.7 1.1 1.6 1.2 2.7H13v2h-2.9c-.3 2.5-2.3 4.2-5.2 4.4L10.8 17H8.1L2.2 11.7V9.9h2.2c2.1 0 3.4-.9 3.7-2.2H1v-2h7c-.3-1.2-1.5-2-3.5-2H1V1z"/></svg>)</th>
               <th>Actual %</th>
               <th>vs Target</th>
+              <th>Total P&amp;L</th>
               <th>Closing (<svg class="rupee-svg" viewBox="0 0 14 18" aria-label="₹"><path d="M1 1h12v2H8.9c.7.7 1.1 1.6 1.2 2.7H13v2h-2.9c-.3 2.5-2.3 4.2-5.2 4.4L10.8 17H8.1L2.2 11.7V9.9h2.2c2.1 0 3.4-.9 3.7-2.2H1v-2h7c-.3-1.2-1.5-2-3.5-2H1V1z"/></svg>)</th>
               <th id="thNextTarget">Next Target</th>
+              <th id="thMaxStop">Max Stop Loss</th>
               <th>Segment Breakdown &amp; Note</th>
               <th>Action</th>
             </tr>
@@ -1176,17 +1209,6 @@
         </table>
       </div>
 
-      <!-- BOTTOM: PERFORMANCE / PROJECTION GRAPH -->
-      <div class="card">
-        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
-          <div>
-            <h2 style="font-size: 1.1rem;">Performance &amp; Compounding Projection Graph</h2>
-            <p class="card-sub" id="projSummary">Calculating...</p>
-          </div>
-          <div class="badge" id="projDaysBadge">0 Trading Days Left</div>
-        </div>
-        <canvas id="projCanvas" width="960" height="360"></canvas>
-      </div>
     </section>
   </main>
 
@@ -1230,7 +1252,22 @@
       return out;
     }
 
+    const FIELDS = [["eqP","Equity Profit"],["eqL","Equity Loss"],["optP","Options Profit"],["optL","Options Loss"],["comP","Commodity Profit"],["comL","Commodity Loss"],["deposit","Deposit"],["withdraw","Withdrawal"]];
+
+    // One stored item per entered amount, so each log line can be edited or deleted alone
+    function splitEntry(e) {
+      const zero = {};
+      FIELDS.forEach(([k]) => { zero[k] = 0; });
+      const noTrade = e.statusType === "No Trade";
+      const used = FIELDS.map(f => f[0]).filter(k => Number(e[k]) > 0 && !(noTrade && !["deposit","withdraw"].includes(k)));
+      const out = used.map(k => ({ date: e.date, statusType: "Traded", ...zero, [k]: Number(e[k]), note: "" }));
+      if (noTrade || !out.length) out.unshift({ date: e.date, statusType: noTrade ? "No Trade" : "Traded", ...zero, note: "" });
+      out[0].note = e.note || "";
+      return out;
+    }
+
     let state = loadState();
+    let editingDate = null; // set when a whole day is edited from the Journal
     let eMode = "amount";
     let editingIdx = null;
     const whatIfSkip = new Set(); // origIndex of days ticked for the What-If (not saved)
@@ -1249,7 +1286,7 @@
             dailyRatePct: Number(parsed.settings?.dailyRatePct) || 1,
             maxLossPct: clampedMaxLoss
           },
-          entries: Array.isArray(parsed.entries) ? mergeByDate(parsed.entries) : []
+          entries: Array.isArray(parsed.entries) ? parsed.entries.flatMap(splitEntry) : []
         };
       } catch (e) {
         return JSON.parse(JSON.stringify(defaultState));
@@ -1325,7 +1362,7 @@
       let totalOptNet = 0;
       let totalComNet = 0;
 
-      const rows = state.entries.map((item, idx) => {
+      const rows = mergeByDate(state.entries).map((item, idx) => {
         const opening = runningCap;
         const isNoTrade = item.statusType === "No Trade";
 
@@ -1507,6 +1544,13 @@
       }
 
       document.getElementById("kpiCurrentCap").textContent = formatINR(latestCapital);
+      // Booked Profit: withdrawals beyond the money put in (start capital + deposits), in entry order
+      let invested = startCap, booked = 0;
+      rows.forEach(r => {
+        invested += r.deposit - r.withdraw;
+        if (invested < 0) { booked -= invested; invested = 0; }
+      });
+      document.getElementById("kpiBooked").textContent = formatINR(Number(booked.toFixed(2)));
       document.getElementById("kpiNetPnlSub").textContent =
         `True Trading P&L: ${(totalTradingPnl >= 0 ? "+" : "") + formatINR(totalTradingPnl)}`;
       document.getElementById("kpiTargetPctText").textContent = `${ratePct}%`;
@@ -1554,6 +1598,7 @@
       document.getElementById("mLossLabel").textContent = `Daily Loss Stop (Max ${maxLossPct}%)`;
 
       document.getElementById("thNextTarget").textContent = `Next Target (${ratePct}%)`;
+      document.getElementById("thMaxStop").textContent = `Max Stop Loss (${maxLossPct}%)`;
 
       updateEntryModeUI();
       renderStats(rows, startCap, totalTradingPnl, ratePct, maxLossPct);
@@ -1586,50 +1631,50 @@
       put("pbAmt", short(extra), behindAmt ? "red" : "green");
     }
 
-    // Req 2: Render Old Entries section below New Entry form in Entry tab
+    // Recent Logs: one line per entered amount, with a total line for each day
     function renderOldEntriesList(rows) {
       const container = document.getElementById("oldEntriesList");
-      const countEl = document.getElementById("oldEntriesCount");
-      countEl.textContent = `${rows.length} ${rows.length === 1 ? "entry" : "entries"}`;
+      const n = state.entries.length;
+      document.getElementById("oldEntriesCount").textContent = `${n} ${n === 1 ? "log" : "logs"}`;
 
       if (!rows.length) {
-        container.innerHTML = `<div class="card-sub">No old entries yet. Add your first entry above.</div>`;
+        container.innerHTML = `<div class="card-sub">No logs yet. Add your first entry above.</div>`;
         return;
       }
 
-      const reversed = [...rows].reverse();
-      container.innerHTML = reversed.map(r => {
-        const isDepOnly = r.deposit > 0 && r.profit === 0 && r.loss === 0 && r.withdraw === 0;
-        const statusBadge = isDepOnly
-          ? `<span class="pill pill-blue">Deposit</span>`
-          : `<span class="pill ${r.statusType === "No Trade" ? "pill-neutral" : "pill-green"}">${r.statusType}</span>`;
-
-        const pnlStr = r.tradingPnl !== 0
-          ? `<span class="${r.tradingPnl >= 0 ? "green" : "red"}" style="font-weight:700;">P&amp;L: ${(r.tradingPnl >= 0 ? "+" : "") + formatINR(r.tradingPnl)}</span>`
-          : "";
-        const depStr = r.deposit > 0 ? `<span class="green" style="font-weight:600;">Dep: +${formatINR(r.deposit)}</span>` : "";
-        const wdStr = r.withdraw > 0 ? `<span class="red" style="font-weight:600;">W/D: -${formatINR(r.withdraw)}</span>` : "";
-
+      const btnStyle = "padding:4px 10px; min-height:32px; font-size:0.76rem;";
+      container.innerHTML = [...rows].reverse().map(r => {
+        const lines = state.entries.map((e, i) => ({ e, i }))
+          .filter(x => r.date ? x.e.date === r.date : x.i === state.entries.findIndex(y => !y.date))
+          .map(({ e, i }) => {
+            const f = FIELDS.find(([k]) => Number(e[k]) > 0);
+            const minus = f && (f[0].endsWith("L") || f[0] === "withdraw");
+            const text = f
+              ? `${f[1]}: <strong class="${f[0] === "deposit" ? "accent" : minus ? "red" : "green"}">${formatINR(e[f[0]])}</strong>`
+              : (e.statusType === "No Trade" ? "No Trade" : "No amount");
+            return `
+              <div class="old-entry-item">
+                <div style="flex:1; min-width:150px;">${text}
+                  ${e.note ? `<div style="font-size:0.74rem; color:var(--muted);">${escapeHtml(e.note)}</div>` : ""}
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-edit" style="${btnStyle}" onclick="editLog(${i})">Edit</button>
+                  <button type="button" class="btn btn-edit" style="${btnStyle}" onclick="deleteLog(${i}, this)">Delete</button>
+                </div>
+              </div>`;
+          }).join("");
+        const total = [
+          `P&amp;L: <strong class="${r.tradingPnl >= 0 ? "green" : "red"}">${(r.tradingPnl >= 0 ? "+" : "") + formatINR(r.tradingPnl)}</strong>`,
+          r.deposit > 0 ? `Dep: <strong class="accent">${formatINR(r.deposit)}</strong>` : "",
+          r.withdraw > 0 ? `W/D: ${formatINR(r.withdraw)}` : "",
+          `Close: <strong>${formatINR(r.closing)}</strong>`
+        ].filter(Boolean).join(" · ");
         return `
-          <div class="old-entry-item">
-            <div style="display:flex; flex-direction:column; gap:3px;">
-              <div style="display:flex; align-items:center; gap:6px;">
-                <strong>#${r.index}</strong>
-                <span>${r.date || "-"}</span>
-                ${statusBadge}
-              </div>
-              <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.78rem;">
-                ${pnlStr} ${depStr} ${wdStr}
-                <span style="color:var(--muted);">Close: <strong>${formatINR(r.closing)}</strong></span>
-              </div>
-              ${r.note ? `<div style="font-size:0.74rem; color:var(--muted);">${escapeHtml(r.note)}</div>` : ""}
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-secondary" style="padding:4px 10px; min-height:32px; font-size:0.76rem;" onclick="editEntry(${r.origIndex})">✏️ Edit</button>
-              <button type="button" class="btn btn-red" style="padding:4px 10px; min-height:32px; font-size:0.76rem;" onclick="deleteEntry(${r.origIndex})">Delete</button>
-            </div>
-          </div>
-        `;
+          <div style="margin-bottom:12px;">
+            <div style="font-size:0.8rem; font-weight:700; margin-bottom:4px;">${r.date || "-"}</div>
+            ${lines}
+            <div style="font-size:0.76rem; color:var(--muted); padding:2px 4px;">Day total — ${total}</div>
+          </div>`;
       }).join("");
     }
 
@@ -1643,7 +1688,7 @@
 
       if (!rows.length) {
         banner.style.display = "none";
-        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; color:#94a3b8; padding:24px;">No entries yet. Record Equity, Options, Commodity P&amp;L, Deposits, or Withdrawals under Entry.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="15" style="text-align:center; color:#94a3b8; padding:24px;">No entries yet. Record Equity, Options, Commodity P&amp;L, Deposits, or Withdrawals under Entry.</td></tr>`;
         return;
       }
 
@@ -1692,7 +1737,7 @@
         visibleRows = rows.filter(r => !whatIfSkip.has(r.origIndex));
       }
       if (!visibleRows.length) {
-        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; color:#94a3b8; padding:24px;">All rows are hidden. Untick “Hide ticked rows” or tap Clear.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="15" style="text-align:center; color:#94a3b8; padding:24px;">All rows are hidden. Untick “Hide ticked rows” or tap Clear.</td></tr>`;
         return;
       }
 
@@ -1723,14 +1768,22 @@
           : "";
 
         const segSummary = isDepositOnly
-          ? `Cash Deposit: +${formatINRJournal(r.deposit)}`
+          ? `<span class="accent">Cash Deposit: +${formatINRJournal(r.deposit)}</span>`
           : (isNoTrade
             ? "No Trade"
-            : `Eq: ${(r.eqNet >= 0 ? "+" : "") + formatINRJournal(r.eqNet)} | Opt: ${(r.optNet >= 0 ? "+" : "") + formatINRJournal(r.optNet)} | Com: ${(r.comNet >= 0 ? "+" : "") + formatINRJournal(r.comNet)}`);
+            : `<div style="display:grid; grid-template-columns:auto auto; gap:2px 14px; justify-content:start; text-align:left;">` +
+              [["Equity", r.eqNet], ["Options", r.optNet], ["Commodity", r.comNet]].map(([name, v]) =>
+                `<span>${name}</span><span class="${v > 0 ? "green" : v < 0 ? "red" : ""}" style="text-align:right; font-weight:700;">${(v > 0 ? "+" : "") + formatINRJournal(v)}</span>`).join("") +
+              `</div>`);
 
         const statusCellHtml = isDepositOnly
           ? `<span class="pill pill-blue">Deposit</span>`
           : `<span class="pill ${isNoTrade ? "pill-neutral" : "pill-green"}">${r.statusType}</span>`;
+
+        const separate = state.entries.filter(e => e.date === r.date && e.statusType !== "No Trade")
+          .flatMap(e => FIELDS.slice(0, 6).filter(([k]) => Number(e[k]) > 0).map(([k]) =>
+            `<div class="${k.endsWith("L") ? "red" : "green"}" style="white-space:nowrap;">${k.endsWith("L") ? "-" : "+"}${formatINRJournal(e[k])}</div>`))
+          .join("") || "–";
 
         const canSkip = !isNoTrade && !isDepositOnly && r.tradingPnl !== 0;
         const isSkipped = whatIfSkip.has(r.origIndex);
@@ -1745,18 +1798,20 @@
             <td data-label="Date">${r.date || "-"}</td>
             <td data-label="Status">${statusCellHtml}</td>
             <td data-label="Opening">${formatINRJournal(r.opening)}</td>
-            <td data-label="Trading P&L" class="${r.tradingPnl >= 0 ? "green" : "red"}"><span><strong>${(r.tradingPnl >= 0 ? "+" : "") + formatINRJournal(r.tradingPnl)}</strong>${stopWarnHtml}</span></td>
-            <td data-label="Deposit" class="green">${r.deposit > 0 ? "+" + formatINRJournal(r.deposit) : formatINRJournal(0)}</td>
+            <td data-label="Profit / Loss"><div>${separate}</div></td>
+            <td data-label="Deposit" class="accent">${r.deposit > 0 ? "+" + formatINRJournal(r.deposit) : formatINRJournal(0)}</td>
             <td data-label="Withdraw" class="red">${r.withdraw > 0 ? "-" + formatINRJournal(r.withdraw) : formatINRJournal(0)}</td>
             <td data-label="Actual %"><span class="pill ${pctBadgeClass}">${pctText}</span></td>
             <td data-label="vs Target"><span class="pill ${varClass}">${varText}</span></td>
+            <td data-label="Total P&L" class="${r.tradingPnl >= 0 ? "green" : "red"}"><span><strong>${(r.tradingPnl >= 0 ? "+" : "") + formatINRJournal(r.tradingPnl)}</strong>${stopWarnHtml}</span></td>
             <td data-label="Closing"><span><strong>${formatINRJournal(r.closing)}</strong>${wiActive ? `<div class="wi-line">What-If: ${formatINRJournal(wiClosing[r.origIndex])}</div>` : ""}</span></td>
             <td data-label="Next Target" class="accent">${formatINRJournal(r.nextTarget)}</td>
+            <td data-label="Max Stop Loss" class="red">${formatINRJournal(r.closing * maxLossPct / 100)}</td>
             <td data-label="Note">
               <div><div style="font-size:0.78rem; color:#cbd5e1;">${segSummary}</div>
               ${r.note ? `<div style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">${escapeHtml(r.note)}</div>` : ""}</div>
             </td>
-            <td><div style="display:flex; gap:8px;"><button class="btn btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="editEntry(${r.origIndex})">✏️ Edit</button><button class="btn btn-red" onclick="deleteEntry(${r.origIndex})">Delete</button></div></td>
+            <td><div style="display:flex; gap:8px;"><button class="btn btn-edit" style="padding:6px 12px; font-size:0.78rem;" onclick="editEntry(${r.origIndex})">Edit</button><button class="btn btn-edit" style="padding:6px 12px; font-size:0.78rem;" onclick="deleteEntry(${r.origIndex}, this)">Delete</button></div></td>
           </tr>
         `;
       }).join("");
@@ -1776,10 +1831,9 @@
       return Number(res.toFixed(2));
     }
 
-    function addEntry(date, statusType, rawVals, note, mode, editIdx = null) {
+    function addEntry(date, statusType, rawVals, note, mode, editIdx = null, dayDate = null) {
       const cr = computeRows();
-      const sameDay = cr.rows.find(r => r.date === date);
-      const baseRow = editIdx !== null ? cr.rows[editIdx] : sameDay;
+      const baseRow = cr.rows.find(r => r.date === date);
       const latestCapital = baseRow ? baseRow.opening : cr.latestCapital;
       const isNoTrade = statusType === "No Trade";
 
@@ -1804,10 +1858,21 @@
         deposit, withdraw,
         note: (note || "").trim()
       };
-      if (editIdx !== null) state.entries[editIdx] = newEntry; else state.entries.push(newEntry);
-      const countBefore = state.entries.length;
-      state.entries = mergeByDate(state.entries);
-      if (state.entries.length !== countBefore) whatIfSkip.clear();
+      // Remove what is being edited, then keep all lines of one date together
+      let at = -1;
+      if (editIdx !== null) {
+        if (state.entries[editIdx].date === date) at = editIdx;
+        state.entries.splice(editIdx, 1);
+      } else if (dayDate !== null) {
+        if (dayDate === date) at = state.entries.findIndex(e => e.date === dayDate);
+        state.entries = state.entries.filter(e => e.date !== dayDate);
+      }
+      if (at < 0) {
+        const last = state.entries.map(e => e.date).lastIndexOf(date);
+        at = last < 0 ? state.entries.length : last + 1;
+      }
+      state.entries.splice(at, 0, ...splitEntry(newEntry));
+      whatIfSkip.clear();
 
       saveState();
       renderAll();
@@ -1817,11 +1882,12 @@
       if (!isNoTrade && !isDepositOnly && lossPctActual > maxLossPct + 0.001) {
         return `Entry saved! Warning: Daily loss (${lossPctActual.toFixed(2)}%) exceeded your ${maxLossPct}% Daily Loss Stop.`;
       }
-      return editIdx !== null ? "Entry updated!" : "Entry saved to tracker!";
+      return editIdx !== null || dayDate !== null ? "Entry updated!" : "Entry saved to tracker!";
     }
 
     function resetEntryForm() {
       editingIdx = null;
+      editingDate = null;
       document.getElementById("eSubmitBtn").textContent = "Add to Tracker";
       document.getElementById("eCancelBtn").style.display = "none";
       ["eqProfit", "eqLoss", "optProfit", "optLoss", "comProfit", "comLoss", "cashDeposit", "cashWithdraw"].forEach(id => { document.getElementById(id).value = "0"; });
@@ -1831,10 +1897,7 @@
       updateEntryModeUI();
     }
 
-    window.editEntry = function(idx) {
-      const e = state.entries[idx];
-      if (!e) return;
-      editingIdx = idx;
+    function loadIntoForm(e, label) {
       eMode = "amount";
       document.querySelectorAll("#eModeSwitch .mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "amount"));
       document.getElementById("eStatusType").value = e.statusType === "No Trade" ? "No Trade" : "Traded";
@@ -1844,16 +1907,54 @@
       set("comProfit", e.comP); set("comLoss", e.comL); set("cashDeposit", e.deposit); set("cashWithdraw", e.withdraw);
       document.getElementById("eNote").value = e.note || "";
       updateEntryModeUI();
-      document.getElementById("eSubmitBtn").textContent = "Update Entry #" + (idx + 1);
+      document.getElementById("eSubmitBtn").textContent = label;
       document.getElementById("eCancelBtn").style.display = "";
       document.querySelector('.tab-btn[data-tab="entry"]').click();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    window.deleteEntry = function(idx) {
-      if (!confirm("Delete this entry?")) return;
+    // Recent Logs: single line
+    window.editLog = function(i) {
+      const e = state.entries[i];
+      if (!e) return;
+      editingIdx = i;
+      editingDate = null;
+      loadIntoForm(e, "Update Log");
+    };
+
+    // First tap arms the button, a second tap within 4 seconds confirms
+    function tapTwice(btn) {
+      if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; return true; }
+      btn.dataset.label = btn.textContent;
+      btn.dataset.armed = "1";
+      btn.textContent = "ഉറപ്പാണോ?";
+      setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; } }, 4000);
+      return false;
+    }
+
+    window.deleteLog = function(i, btn) {
+      if (!tapTwice(btn)) return;
       resetEntryForm();
-      state.entries.splice(idx, 1);
+      state.entries.splice(i, 1);
+      whatIfSkip.clear();
+      saveState();
+      renderAll();
+    };
+
+    // Journal: whole day
+    window.editEntry = function(idx) {
+      const day = computeRows().rows[idx];
+      if (!day) return;
+      editingIdx = null;
+      editingDate = day.date;
+      loadIntoForm(day, "Update Day #" + (idx + 1));
+    };
+
+    window.deleteEntry = function(idx, btn) {
+      const day = computeRows().rows[idx];
+      if (!day || !tapTwice(btn)) return;
+      resetEntryForm();
+      state.entries = state.entries.filter(e => e.date !== day.date);
       whatIfSkip.clear();
       saveState();
       renderAll();
@@ -1934,11 +2035,14 @@
         `From Latest Capital (${formatINR(currentCap)}) to ${formatINR(targetCap)} at ${ratePct}% daily compounding: approx. ${daysNeeded} trading days (~${approxMonths} months / ~${approxYears} years).`;
       badgeEl.textContent = `${daysNeeded} Trading Days Left`;
 
+      const startCap = Number(state.settings.startCapital) || 100000;
+      const baseCap = Math.min(startCap, targetCap);
+      const totalDays = Math.max(1, Math.ceil(Math.log(targetCap / baseCap) / Math.log(1 + rate)));
       const points = [];
       const steps = 25;
       for (let s = 0; s <= steps; s++) {
-        const d = Math.round((s / steps) * daysNeeded);
-        const val = currentCap * Math.pow(1 + rate, d);
+        const d = Math.round((s / steps) * totalDays);
+        const val = baseCap * Math.pow(1 + rate, d);
         points.push({ d, val });
       }
 
@@ -1986,6 +2090,28 @@
         const x = pad.left + (idx / steps) * plotW;
         ctx.fillText(`D${p.d}`, x - 12, h - 14);
       });
+
+      // Red marker: where the latest capital sits on the line
+      const planDay = Math.max(0, Math.min(totalDays, Math.log(currentCap / baseCap) / Math.log(1 + rate)));
+      const mx = pad.left + (planDay / totalDays) * plotW;
+      const val = baseCap * Math.pow(1 + rate, planDay);
+      const my = pad.top + plotH - (maxVal === minVal ? 0 : (val - minVal) / (maxVal - minVal)) * plotH;
+      const tradedDays = computeRows().tradedDaysCount;
+      const tx = Math.max(pad.left + 4, Math.min(mx - 40, w - 150));
+      const ty = my - 70;
+      ctx.strokeStyle = ctx.fillStyle = "#ef4444";
+      ctx.lineWidth = 2;
+      const ax = tx + 30, ay = ty + 22, ang = Math.atan2(my - ay, mx - ax);
+      const ex = mx - 8 * Math.cos(ang), ey = my - 8 * Math.sin(ang);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - 9 * Math.cos(ang - 0.45), ey - 9 * Math.sin(ang - 0.45));
+      ctx.lineTo(ex - 9 * Math.cos(ang + 0.45), ey - 9 * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx, my, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "bold 12px system-ui";
+      ctx.fillText(`Day ${tradedDays}`, tx, ty);
+      ctx.fillText(formatINR(currentCap), tx, ty + 15);
     }
 
     // Event Listeners
@@ -2063,7 +2189,7 @@
         btn.classList.add("active");
         document.getElementById(btn.dataset.tab).classList.add("active");
         document.body.dataset.tab = btn.dataset.tab;
-        if (btn.dataset.tab === "projection") {
+        if (btn.dataset.tab === "stats") {
           const { latestCapital } = computeRows();
           renderProjectionChart(latestCapital, Number(state.settings.targetCapital) || 10000000, Number(state.settings.dailyRatePct) || 1);
         }
@@ -2085,14 +2211,15 @@
         deposit: document.getElementById("cashDeposit").value,
         withdraw: document.getElementById("cashWithdraw").value
       };
-      const wasEditing = editingIdx !== null;
+      const wasEditing = editingIdx !== null || editingDate !== null;
       const msg = addEntry(
         submittedDate,
         document.getElementById("eStatusType").value,
         rawVals,
         document.getElementById("eNote").value,
         eMode,
-        editingIdx
+        editingIdx,
+        editingDate
       );
       if (wasEditing) {
         resetEntryForm();
@@ -2128,7 +2255,7 @@
     });
 
     document.getElementById("resetAllBtn").addEventListener("click", () => {
-      if (confirm("Clear all entries? Settings will be kept.")) {
+      if (tapTwice(document.getElementById("resetAllBtn"))) {
         state.entries = [];
         whatIfSkip.clear();
         saveState();
@@ -2187,7 +2314,7 @@
           const parsed = JSON.parse(reader.result);
           if (parsed && parsed.settings && Array.isArray(parsed.entries)) {
             state = parsed;
-            state.entries = mergeByDate(state.entries);
+            state.entries = state.entries.flatMap(splitEntry);
             whatIfSkip.clear();
             saveState();
             renderAll();
@@ -2266,1132 +2393,8 @@
       document.addEventListener("touchcancel", () => { reset(true); drag = false; ok = false; }, { passive: true });
     })();
 
-    window.addEventListener("resize", () => { if (document.getElementById("projection").classList.contains("active")) renderAll(); });
-    renderAll();
-  </script><script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBuZbUfqru_Oql6iQSDxov9RJ5fu07KcvE",
-      authDomain: "stock-trade-tracker-99cf1.firebaseapp.com",
-      projectId: "stock-trade-tracker-99cf1",
-      storageBucket: "stock-trade-tracker-99cf1.firebasestorage.app",
-      messagingSenderId: "727179260559",
-      appId: "1:727179260559:web:9f9401bb9743f2955236fa",
-      measurementId: "G-1NZ6R0WZQ3"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const CLOUD_DOC_REF = doc(db, "stockTradeTracker", "mainUserData");
-
-    const STORAGE_KEY = "trading_1cr_tracker_en_v2";
-    const RUPEE_SVG = `<svg class="rupee-svg" viewBox="0 0 14 18" aria-hidden="true"><path d="M1 1h12v2H8.9c.7.7 1.1 1.6 1.2 2.7H13v2h-2.9c-.3 2.5-2.3 4.2-5.2 4.4L10.8 17H8.1L2.2 11.7V9.9h2.2c2.1 0 3.4-.9 3.7-2.2H1v-2h7c-.3-1.2-1.5-2-3.5-2H1V1z"/></svg>`;
-
-    const defaultState = {
-      settings: {
-        startCapital: 100000,
-        targetCapital: 10000000,
-        dailyRatePct: 1,
-        maxLossPct: 2
-      },
-      entries: []
-    };
-
-    function mergeByDate(entries) {
-      const keys = ["eqP", "eqL", "optP", "optL", "comP", "comL", "deposit", "withdraw"];
-      const pnlKeys = keys.slice(0, 6);
-      const hasPnl = e => pnlKeys.some(k => Number(e[k]) > 0);
-      const realTrade = e => hasPnl(e) || (e.statusType !== "No Trade" && !(Number(e.deposit) > 0) && !(Number(e.withdraw) > 0));
-      const out = [], byDate = {};
-      entries.forEach(e => {
-        const prev = e.date ? byDate[e.date] : null;
-        if (!prev) {
-          const copy = { ...e };
-          out.push(copy);
-          if (e.date) byDate[e.date] = copy;
-          return;
-        }
-        const status = realTrade(prev) || realTrade(e) ? "Traded"
-          : (prev.statusType === "No Trade" || e.statusType === "No Trade" ? "No Trade" : "Traded");
-        const val = (x, k) => x.statusType === "No Trade" && pnlKeys.includes(k) ? 0 : Math.max(0, Number(x[k]) || 0);
-        keys.forEach(k => { prev[k] = Number((val(prev, k) + val(e, k)).toFixed(2)); });
-        prev.statusType = status;
-        prev.note = [prev.note, e.note].filter(Boolean).join("; ");
-      });
-      return out;
-    }
-
-    function normalizeState(parsed) {
-      const rawMaxLoss = Number(parsed?.settings?.maxLossPct);
-      const clampedMaxLoss = isNaN(rawMaxLoss) ? 2 : Math.min(2, Math.max(0.1, rawMaxLoss));
-      return {
-        settings: {
-          startCapital: Number(parsed?.settings?.startCapital) || 100000,
-          targetCapital: Number(parsed?.settings?.targetCapital) || 10000000,
-          dailyRatePct: Number(parsed?.settings?.dailyRatePct) || 1,
-          maxLossPct: clampedMaxLoss
-        },
-        entries: Array.isArray(parsed?.entries) ? mergeByDate(parsed.entries) : []
-      };
-    }
-
-    let state = loadState();
-    let eMode = "amount";
-    let editingIdx = null;
-    let isApplyingCloudSnapshot = false;
-    const whatIfSkip = new Set();
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(defaultState));
-        return normalizeState(JSON.parse(raw));
-      } catch (e) {
-        return JSON.parse(JSON.stringify(defaultState));
-      }
-    }
-
-    async function saveState(syncCloud = true) {
-      const cleanState = normalizeState(state);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanState));
-      if (syncCloud && !isApplyingCloudSnapshot) {
-        try {
-          await setDoc(CLOUD_DOC_REF, {
-            settings: cleanState.settings,
-            entries: cleanState.entries,
-            updatedAt: Date.now()
-          });
-        } catch (err) {
-          console.warn("Firestore sync pending/offline:", err);
-        }
-      }
-    }
-
-    // Listen to real-time updates from PC / Mobile / Web
-    let hasInitialCloudSnap = false;
-    onSnapshot(CLOUD_DOC_REF, (snap) => {
-      if (snap.exists()) {
-        const cloudData = snap.data();
-        const mergedCloud = normalizeState(cloudData);
-        const cloudJson = JSON.stringify(mergedCloud);
-        const localJson = JSON.stringify(normalizeState(state));
-
-        if (cloudJson !== localJson) {
-          isApplyingCloudSnapshot = true;
-          state = mergedCloud;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          whatIfSkip.clear();
-          renderAll();
-          isApplyingCloudSnapshot = false;
-        }
-        hasInitialCloudSnap = true;
-      } else if (!hasInitialCloudSnap) {
-        hasInitialCloudSnap = true;
-        // If cloud doc doesn't exist yet and local has entries, push local state to cloud
-        if (state.entries.length > 0) {
-          saveState(true);
-        }
-      }
-    }, (err) => {
-      console.warn("Firestore listener error:", err);
-    });
-
-    function formatINR(num) {
-      const n = Number(num) || 0;
-      const sign = n < 0 ? "-" : "";
-      return sign + "₹" + Math.abs(n).toLocaleString("en-IN", {
-        minimumFractionDigits: n % 1 === 0 ? 0 : 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    function formatINRJournal(num) {
-      const n = Number(num) || 0;
-      const sign = n < 0 ? "-" : "";
-      return sign + RUPEE_SVG + Math.abs(n).toLocaleString("en-IN", {
-        minimumFractionDigits: n % 1 === 0 ? 0 : 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    function getNextTradingDayStr(dateStr) {
-      let base;
-      if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-        const parts = dateStr.split("-").map(Number);
-        base = new Date(parts[0], parts[1] - 1, parts[2]);
-      } else {
-        base = new Date();
-      }
-      base.setDate(base.getDate() + 1);
-      while (base.getDay() === 0 || base.getDay() === 6) {
-        base.setDate(base.getDate() + 1);
-      }
-      const yyyy = base.getFullYear();
-      const mm = String(base.getMonth() + 1).padStart(2, "0");
-      const dd = String(base.getDate()).padStart(2, "0");
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    function getDefaultTradingDateStr() {
-      const d = new Date();
-      while (d.getDay() === 0 || d.getDay() === 6) {
-        d.setDate(d.getDate() + 1);
-      }
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    function computeRows() {
-      const startCap = Number(state.settings.startCapital) || 100000;
-      const targetRatePct = Number(state.settings.dailyRatePct) || 1;
-      const rate = targetRatePct / 100;
-
-      let runningCap = startCap;
-      let peakCap = startCap;
-      let totalDeposit = 0;
-      let totalWithdraw = 0;
-      let totalTradingPnl = 0;
-      let tradedDaysCount = 0;
-
-      let totalEqNet = 0;
-      let totalOptNet = 0;
-      let totalComNet = 0;
-
-      const rows = state.entries.map((item, idx) => {
-        const opening = runningCap;
-        const isNoTrade = item.statusType === "No Trade";
-
-        const eqP = isNoTrade ? 0 : Math.max(0, Number(item.eqP) || 0);
-        const eqL = isNoTrade ? 0 : Math.max(0, Number(item.eqL) || 0);
-        const optP = isNoTrade ? 0 : Math.max(0, Number(item.optP) || 0);
-        const optL = isNoTrade ? 0 : Math.max(0, Number(item.optL) || 0);
-        const comP = isNoTrade ? 0 : Math.max(0, Number(item.comP) || 0);
-        const comL = isNoTrade ? 0 : Math.max(0, Number(item.comL) || 0);
-
-        const deposit = Math.max(0, Number(item.deposit) || 0);
-        const withdraw = Math.max(0, Number(item.withdraw) || 0);
-
-        const eqNet = eqP - eqL;
-        const optNet = optP - optL;
-        const comNet = comP - comL;
-
-        const profit = eqP + optP + comP;
-        const loss = eqL + optL + comL;
-        const tradingPnl = profit - loss;
-
-        const actualPct = opening > 0 ? (tradingPnl / opening) * 100 : 0;
-        const variancePct = actualPct - targetRatePct;
-
-        const closing = opening + tradingPnl + deposit - withdraw;
-        const nextTarget = closing * rate;
-
-        if (!isNoTrade) tradedDaysCount += 1;
-        totalDeposit += deposit;
-        totalWithdraw += withdraw;
-        totalTradingPnl += tradingPnl;
-        totalEqNet += eqNet;
-        totalOptNet += optNet;
-        totalComNet += comNet;
-
-        runningCap = closing;
-        peakCap = Math.max(peakCap + deposit - withdraw, runningCap);
-
-        return {
-          ...item,
-          statusType: isNoTrade ? "No Trade" : "Traded",
-          index: idx + 1,
-          origIndex: idx,
-          opening,
-          eqNet,
-          optNet,
-          comNet,
-          profit,
-          loss,
-          tradingPnl,
-          deposit,
-          withdraw,
-          actualPct,
-          variancePct,
-          closing,
-          nextTarget
-        };
-      });
-
-      const netInvested = startCap + totalDeposit - totalWithdraw;
-      const drawdownAmt = Math.max(0, peakCap - runningCap);
-      const drawdownPct = peakCap > 0 ? (drawdownAmt / peakCap) * 100 : 0;
-
-      return {
-        rows,
-        latestCapital: runningCap,
-        totalDeposit,
-        totalWithdraw,
-        netInvested,
-        drawdownAmt,
-        drawdownPct,
-        totalTradingPnl,
-        totalEqNet,
-        totalOptNet,
-        totalComNet,
-        recordedDays: rows.length,
-        tradedDaysCount,
-        nextDayTarget: runningCap * rate
-      };
-    }
-
-    function updateEntryModeUI() {
-      const statusEl = document.getElementById("eStatusType");
-      const statusType = statusEl.value;
-      const depVal = Number(document.getElementById("cashDeposit").value) || 0;
-      const pnlInputs = ["eqProfit", "eqLoss", "optProfit", "optLoss", "comProfit", "comLoss"].map(id => document.getElementById(id));
-      const hasTradeValues = pnlInputs.some(inp => (Number(inp.value) || 0) > 0);
-      const isDepositOnly = depVal > 0 && !hasTradeValues;
-
-      const percentBtn = document.querySelector('#eModeSwitch .mode-btn[data-mode="percent"]');
-      const depositBadge = document.getElementById("depositModeBadge");
-
-      if (isDepositOnly) {
-        if (eMode === "percent") {
-          eMode = "amount";
-          document.querySelectorAll("#eModeSwitch .mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "amount"));
-        }
-        if (percentBtn) percentBtn.style.display = "none";
-        statusEl.style.display = "none";
-        depositBadge.style.display = "inline-block";
-      } else {
-        if (percentBtn) percentBtn.style.display = "";
-        statusEl.style.display = "";
-        depositBadge.style.display = "none";
-      }
-
-      const flowInputs = ["cashDeposit", "cashWithdraw"].map(id => document.getElementById(id));
-      const prevEl = document.getElementById("ePreview");
-      const { latestCapital } = computeRows();
-      const maxLossCap = latestCapital * ((Number(state.settings.maxLossPct) || 2) / 100);
-
-      flowInputs.forEach(inp => { inp.disabled = false; });
-
-      if (isDepositOnly) {
-        pnlInputs.forEach(inp => { inp.disabled = false; });
-        prevEl.textContent = `Cash Deposit Entry — Amount (₹) only. Opening Capital: ${formatINR(latestCapital)}`;
-      } else if (statusType === "No Trade") {
-        pnlInputs.forEach(inp => { inp.value = "0"; inp.disabled = true; });
-        prevEl.textContent = "No Trade day — Trading P&L is 0. You can still record a Deposit or Withdrawal.";
-      } else {
-        pnlInputs.forEach(inp => { inp.disabled = false; });
-        prevEl.textContent = `Opening Capital: ${formatINR(latestCapital)} | Max Daily Loss Stop (${state.settings.maxLossPct}%): ${formatINR(maxLossCap)}`;
-      }
-
-      const suffix = eMode === "percent" ? "(%)" : "(₹)";
-      document.getElementById("eqProfitLabel").textContent = `Profit ${suffix}`;
-      document.getElementById("eqLossLabel").textContent = `Loss ${suffix}`;
-      document.getElementById("optProfitLabel").textContent = `Profit ${suffix}`;
-      document.getElementById("optLossLabel").textContent = `Loss ${suffix}`;
-      document.getElementById("comProfitLabel").textContent = `Profit ${suffix}`;
-      document.getElementById("comLossLabel").textContent = `Loss ${suffix}`;
-      document.getElementById("cashDepositLabel").textContent = `Deposit Amount (₹)`;
-      document.getElementById("cashWithdrawLabel").textContent = `Withdrawal Amount (₹)`;
-    }
-
-    function renderAll() {
-      const startCap = Number(state.settings.startCapital) || 100000;
-      const targetCap = Number(state.settings.targetCapital) || 10000000;
-      const ratePct = Number(state.settings.dailyRatePct) || 1;
-      const maxLossPct = Math.min(2, Math.max(0.1, Number(state.settings.maxLossPct) || 2));
-
-      const {
-        rows,
-        latestCapital,
-        totalDeposit,
-        totalWithdraw,
-        netInvested,
-        drawdownAmt,
-        drawdownPct,
-        totalTradingPnl,
-        totalEqNet,
-        totalOptNet,
-        totalComNet,
-        recordedDays,
-        tradedDaysCount,
-        nextDayTarget
-      } = computeRows();
-
-      const short = n => n >= 1e7 ? "₹" + +(n / 1e7).toFixed(2) + " Cr" : n >= 1e5 ? "₹" + +(n / 1e5).toFixed(2) + " Lakh" : formatINR(n);
-      document.getElementById("headerSub").textContent = `${short(startCap)} → ${short(targetCap)}`;
-      document.title = `${short(startCap)} → ${short(targetCap)} Tracker`;
-      renderPlanBoxes(rows, startCap, targetCap, ratePct);
-
-      document.getElementById("setStartCap").value = startCap;
-      document.getElementById("setTargetCap").value = targetCap;
-      document.getElementById("setDailyRate").value = ratePct;
-      document.getElementById("setMaxLoss").value = maxLossPct;
-
-      const maxStopAmt = latestCapital * (maxLossPct / 100);
-      const remainingToGoal = Math.max(0, targetCap - latestCapital);
-      const progressPct = Math.max(0, Math.min(100, (latestCapital / targetCap) * 100));
-
-      let theoDaysText = "Goal Reached!";
-      if (latestCapital > 0 && latestCapital < targetCap && ratePct > 0) {
-        const d = Math.ceil(Math.log(targetCap / latestCapital) / Math.log(1 + ratePct / 100));
-        theoDaysText = `${d} trading days (~${(d / 21).toFixed(1)} mos)`;
-      }
-
-      document.getElementById("kpiCurrentCap").textContent = formatINR(latestCapital);
-      document.getElementById("kpiNetPnlSub").textContent =
-        `True Trading P&L: ${(totalTradingPnl >= 0 ? "+" : "") + formatINR(totalTradingPnl)}`;
-      document.getElementById("kpiTargetPctText").textContent = `${ratePct}%`;
-      document.getElementById("kpiNextTarget").textContent = formatINR(nextDayTarget);
-      document.getElementById("kpiMaxLossSub").textContent =
-        `Max Daily Stop Loss (${maxLossPct}%): ${formatINR(maxStopAmt)}`;
-      document.getElementById("kpiProgressPct").textContent = progressPct.toFixed(2) + "%";
-      document.getElementById("kpiProgressBar").style.width = progressPct + "%";
-
-      const eqEl = document.getElementById("segEquityPnl");
-      eqEl.textContent = (totalEqNet >= 0 ? "+" : "") + formatINR(totalEqNet);
-      eqEl.className = "card-value " + (totalEqNet >= 0 ? "green" : "red");
-
-      const optEl = document.getElementById("segOptionsPnl");
-      optEl.textContent = (totalOptNet >= 0 ? "+" : "") + formatINR(totalOptNet);
-      optEl.className = "card-value " + (totalOptNet >= 0 ? "green" : "red");
-
-      const comEl = document.getElementById("segCommodityPnl");
-      comEl.textContent = (totalComNet >= 0 ? "+" : "") + formatINR(totalComNet);
-      comEl.className = "card-value " + (totalComNet >= 0 ? "green" : "red");
-
-      document.getElementById("mStartCap").textContent = formatINR(startCap);
-      document.getElementById("mTotalDeposit").textContent = "+" + formatINR(totalDeposit);
-      document.getElementById("mTotalWithdraw").textContent = "-" + formatINR(totalWithdraw);
-      document.getElementById("mNetInvested").textContent = formatINR(netInvested);
-      document.getElementById("mTargetCap").textContent = formatINR(targetCap);
-      document.getElementById("mLatestCap").textContent = formatINR(latestCapital);
-
-      const mNetEl = document.getElementById("mNetPnl");
-      mNetEl.textContent = (totalTradingPnl >= 0 ? "+" : "") + formatINR(totalTradingPnl);
-      mNetEl.className = "metric-val " + (totalTradingPnl >= 0 ? "green" : "red");
-
-      document.getElementById("mProgressPct").textContent = progressPct.toFixed(2) + "%";
-      document.getElementById("mRemainingGoal").textContent = formatINR(remainingToGoal);
-      document.getElementById("mRecordedDays").textContent =
-        `${recordedDays} entries (${tradedDaysCount} traded)`;
-      document.getElementById("mTheoDays").textContent = theoDaysText;
-      document.getElementById("mDrawdown").textContent =
-        `${formatINR(drawdownAmt)} (${drawdownPct.toFixed(2)}%)`;
-      document.getElementById("mTargetRate").textContent =
-        formatINR(nextDayTarget);
-      document.getElementById("mTargetLabel").textContent = `Daily Target Rate (${ratePct}%)`;
-      document.getElementById("mLossStop").textContent =
-        formatINR(maxStopAmt);
-      document.getElementById("mLossLabel").textContent = `Daily Loss Stop (Max ${maxLossPct}%)`;
-
-      document.getElementById("thNextTarget").textContent = `Next Target (${ratePct}%)`;
-
-      updateEntryModeUI();
-      renderStats(rows, startCap, totalTradingPnl, ratePct, maxLossPct);
-      renderOldEntriesList(rows);
-      renderTrackerTable(rows, maxLossPct);
-      renderProjectionChart(latestCapital, targetCap, ratePct);
-    }
-
-    function renderPlanBoxes(rows, startCap, targetCap, ratePct) {
-      const t = rows.filter(r => r.statusType === "Traded" && !(r.deposit > 0 && r.profit === 0 && r.loss === 0 && r.withdraw === 0));
-      const step = Math.log(1 + ratePct / 100);
-      const plan = Math.max(0, Math.ceil(Math.log(targetCap / startCap) / step));
-      const growth = t.reduce((g, r) => g * Math.max(0, 1 + r.actualPct / 100), 1);
-      const ahead = growth > 0 ? Math.round(Math.log(growth) / step - t.length) : null;
-      const extra = startCap * (growth - Math.pow(1 + ratePct / 100, t.length));
-      const short = n => {
-        const v = Math.abs(n);
-        const f = (x, u) => "₹" + +x.toFixed(1) + u;
-        return v >= 1e7 ? f(v / 1e7, "Cr") : v >= 1e5 ? f(v / 1e5, "L") : v >= 1e3 ? f(v / 1e3, "K") : "₹" + Math.round(v);
-      };
-      const put = (id, text, cls = "") => { const el = document.getElementById(id); el.textContent = text; el.className = cls; };
-      const behindDays = ahead !== null && ahead < 0;
-      const behindAmt = Math.round(extra) < 0;
-      put("pbPlan", plan + " ദിവസം", "accent");
-      put("pbLeft", ahead === null ? "–" : Math.max(0, plan - t.length - ahead) + " ദിവസം", "amber");
-      put("pbDaysLbl", behindDays ? "പിന്നിൽ" : "അഡ്വാൻസ്");
-      put("pbDays", ahead === null ? "–" : Math.abs(ahead) + " ദിവസം", behindDays ? "red" : "green");
-      put("pbAmtLbl", behindAmt ? "കുറവ് തുക" : "അധിക തുക");
-      put("pbAmt", short(extra), behindAmt ? "red" : "green");
-    }
-
-    function renderOldEntriesList(rows) {
-      const container = document.getElementById("oldEntriesList");
-      const countEl = document.getElementById("oldEntriesCount");
-      countEl.textContent = `${rows.length} ${rows.length === 1 ? "entry" : "entries"}`;
-
-      if (!rows.length) {
-        container.innerHTML = `<div class="card-sub">No old entries yet. Add your first entry above.</div>`;
-        return;
-      }
-
-      const reversed = [...rows].reverse();
-      container.innerHTML = reversed.map(r => {
-        const isDepOnly = r.deposit > 0 && r.profit === 0 && r.loss === 0 && r.withdraw === 0;
-        const statusBadge = isDepOnly
-          ? `<span class="pill pill-blue">Deposit</span>`
-          : `<span class="pill ${r.statusType === "No Trade" ? "pill-neutral" : "pill-green"}">${r.statusType}</span>`;
-
-        const pnlStr = r.tradingPnl !== 0
-          ? `<span class="${r.tradingPnl >= 0 ? "green" : "red"}" style="font-weight:700;">P&amp;L: ${(r.tradingPnl >= 0 ? "+" : "") + formatINR(r.tradingPnl)}</span>`
-          : "";
-        const depStr = r.deposit > 0 ? `<span class="green" style="font-weight:600;">Dep: +${formatINR(r.deposit)}</span>` : "";
-        const wdStr = r.withdraw > 0 ? `<span class="red" style="font-weight:600;">W/D: -${formatINR(r.withdraw)}</span>` : "";
-
-        return `
-          <div class="old-entry-item">
-            <div style="display:flex; flex-direction:column; gap:3px;">
-              <div style="display:flex; align-items:center; gap:6px;">
-                <strong>#${r.index}</strong>
-                <span>${r.date || "-"}</span>
-                ${statusBadge}
-              </div>
-              <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.78rem;">
-                ${pnlStr} ${depStr} ${wdStr}
-                <span style="color:var(--muted);">Close: <strong>${formatINR(r.closing)}</strong></span>
-              </div>
-              ${r.note ? `<div style="font-size:0.74rem; color:var(--muted);">${escapeHtml(r.note)}</div>` : ""}
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-secondary" style="padding:4px 10px; min-height:32px; font-size:0.76rem;" onclick="editEntry(${r.origIndex})">✏️ Edit</button>
-              <button type="button" class="btn btn-red" style="padding:4px 10px; min-height:32px; font-size:0.76rem;" onclick="deleteEntry(${r.origIndex})">Delete</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderTrackerTable(rows, maxLossPct) {
-      const tbody = document.getElementById("trackerBody");
-      const banner = document.getElementById("filteredStatsBanner");
-      const filterStatusText = document.getElementById("filterStatusText");
-      const hiddenCountText = document.getElementById("hiddenCountText");
-      const filteredWindowStats = document.getElementById("filteredWindowStats");
-
-      if (!rows.length) {
-        banner.style.display = "none";
-        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; color:#94a3b8; padding:24px;">No entries yet. Record Equity, Options, Commodity P&amp;L, Deposits, or Withdrawals under Entry.</td></tr>`;
-        return;
-      }
-
-      const startCapW = Number(state.settings.startCapital) || 100000;
-      let wCap = startCapW;
-      let wPnlTotal = 0;
-      const wiClosing = {};
-      rows.forEach(r => {
-        const skipped = whatIfSkip.has(r.origIndex);
-        const pnl = skipped ? 0 : wCap * (r.actualPct / 100);
-        wCap = wCap + pnl + r.deposit - r.withdraw;
-        wPnlTotal += pnl;
-        wiClosing[r.origIndex] = wCap;
-      });
-      const wiActive = whatIfSkip.size > 0;
-
-      if (wiActive) {
-        const skippedRows = rows.filter(r => whatIfSkip.has(r.origIndex));
-        const skLoss = skippedRows.filter(r => r.tradingPnl < 0).length;
-        const skProfit = skippedRows.filter(r => r.tradingPnl > 0).length;
-        const actualClose = rows[rows.length - 1].closing;
-        const actualPnl = rows.reduce((acc, r) => acc + r.tradingPnl, 0);
-        const diff = wCap - actualClose;
-        const diffPct = actualClose > 0 ? (diff / actualClose) * 100 : 0;
-        const dCls = diff >= 0 ? "green" : "red";
-        const sgn = v => (v >= 0 ? "+" : "-");
-        const statBox = (lbl, val, cls = "") => `<div class="stat" style="padding:6px 10px;"><span>${lbl}</span><b class="${cls}" style="font-size:0.92rem;">${val}</b></div>`;
-
-        banner.style.display = "block";
-        filterStatusText.textContent = `What-If: ${skippedRows.length} day${skippedRows.length === 1 ? "" : "s"} skipped (${skLoss} loss, ${skProfit} profit)`;
-        hiddenCountText.textContent = "Other days' actual % re-applied on the new capital";
-        filteredWindowStats.innerHTML = [
-          statBox("Actual Closing Capital", formatINRJournal(actualClose)),
-          statBox("What-If Closing Capital", formatINRJournal(wCap), "amber"),
-          statBox("Difference", sgn(diff) + formatINRJournal(Math.abs(diff)) + ` (${sgn(diffPct)}${Math.abs(diffPct).toFixed(1)}%)`, dCls),
-          statBox("Actual Trading P&L", (actualPnl >= 0 ? "+" : "-") + formatINRJournal(Math.abs(actualPnl)), actualPnl >= 0 ? "green" : "red"),
-          statBox("What-If Trading P&L", (wPnlTotal >= 0 ? "+" : "-") + formatINRJournal(Math.abs(wPnlTotal)), wPnlTotal >= 0 ? "green" : "red")
-        ].join("");
-      } else {
-        banner.style.display = "none";
-      }
-
-      let visibleRows = rows;
-      if (wiActive && document.getElementById("wiHideRows").checked) {
-        visibleRows = rows.filter(r => !whatIfSkip.has(r.origIndex));
-      }
-      if (!visibleRows.length) {
-        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; color:#94a3b8; padding:24px;">All rows are hidden. Untick “Hide ticked rows” or tap Clear.</td></tr>`;
-        return;
-      }
-
-      visibleRows = visibleRows.slice().reverse();
-
-      tbody.innerHTML = visibleRows.map((r) => {
-        const isNoTrade = r.statusType === "No Trade";
-        const isDepositOnly = r.deposit > 0 && r.profit === 0 && r.loss === 0 && r.withdraw === 0;
-        const pctBadgeClass = r.actualPct > 0 ? "pill-green" : (r.actualPct < 0 ? "pill-red" : "pill-neutral");
-        const pctText = (r.actualPct >= 0 ? "+" : "") + r.actualPct.toFixed(2) + "%";
-
-        let varText = isDepositOnly ? "Deposit" : (isNoTrade ? "No Trade" : "On Target");
-        let varClass = isDepositOnly ? "pill-blue" : "pill-neutral";
-        if (!isNoTrade && !isDepositOnly) {
-          if (r.variancePct > 0.005) {
-            varText = `+${r.variancePct.toFixed(2)}% Above`;
-            varClass = "pill-green";
-          } else if (r.variancePct < -0.005) {
-            varText = `${r.variancePct.toFixed(2)}% Below`;
-            varClass = "pill-red";
-          }
-        }
-
-        const exceededStop = !isNoTrade && !isDepositOnly && r.actualPct < -maxLossPct - 0.001;
-        const stopWarnHtml = exceededStop
-          ? `<div style="font-size:0.72rem; color:#f87171; margin-top:2px;">⚠ Exceeded ${maxLossPct}% Stop</div>`
-          : "";
-
-        const segSummary = isDepositOnly
-          ? `Cash Deposit: +${formatINRJournal(r.deposit)}`
-          : (isNoTrade
-            ? "No Trade"
-            : `Eq: ${(r.eqNet >= 0 ? "+" : "") + formatINRJournal(r.eqNet)} | Opt: ${(r.optNet >= 0 ? "+" : "") + formatINRJournal(r.optNet)} | Com: ${(r.comNet >= 0 ? "+" : "") + formatINRJournal(r.comNet)}`);
-
-        const statusCellHtml = isDepositOnly
-          ? `<span class="pill pill-blue">Deposit</span>`
-          : `<span class="pill ${isNoTrade ? "pill-neutral" : "pill-green"}">${r.statusType}</span>`;
-
-        const canSkip = !isNoTrade && !isDepositOnly && r.tradingPnl !== 0;
-        const isSkipped = whatIfSkip.has(r.origIndex);
-        const skipCell = canSkip
-          ? `<input type="checkbox" class="wi-check" ${isSkipped ? "checked" : ""} onchange="toggleWhatIf(${r.origIndex}, this.checked)" aria-label="Skip this day" />`
-          : "–";
-
-        return `
-          <tr class="${isSkipped ? "wi-skipped" : ""}">
-            <td class="wi-col" data-label="Skip">${skipCell}</td>
-            <td data-label="#">${r.index}</td>
-            <td data-label="Date">${r.date || "-"}</td>
-            <td data-label="Status">${statusCellHtml}</td>
-            <td data-label="Opening">${formatINRJournal(r.opening)}</td>
-            <td data-label="Trading P&L" class="${r.tradingPnl >= 0 ? "green" : "red"}"><span><strong>${(r.tradingPnl >= 0 ? "+" : "") + formatINRJournal(r.tradingPnl)}</strong>${stopWarnHtml}</span></td>
-            <td data-label="Deposit" class="green">${r.deposit > 0 ? "+" + formatINRJournal(r.deposit) : formatINRJournal(0)}</td>
-            <td data-label="Withdraw" class="red">${r.withdraw > 0 ? "-" + formatINRJournal(r.withdraw) : formatINRJournal(0)}</td>
-            <td data-label="Actual %"><span class="pill ${pctBadgeClass}">${pctText}</span></td>
-            <td data-label="vs Target"><span class="pill ${varClass}">${varText}</span></td>
-            <td data-label="Closing"><span><strong>${formatINRJournal(r.closing)}</strong>${wiActive ? `<div class="wi-line">What-If: ${formatINRJournal(wiClosing[r.origIndex])}</div>` : ""}</span></td>
-            <td data-label="Next Target" class="accent">${formatINRJournal(r.nextTarget)}</td>
-            <td data-label="Note">
-              <div><div style="font-size:0.78rem; color:#cbd5e1;">${segSummary}</div>
-              ${r.note ? `<div style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">${escapeHtml(r.note)}</div>` : ""}</div>
-            </td>
-            <td><div style="display:flex; gap:8px;"><button class="btn btn-secondary" style="padding:6px 12px; font-size:0.78rem;" onclick="editEntry(${r.origIndex})">✏️ Edit</button><button class="btn btn-red" onclick="deleteEntry(${r.origIndex})">Delete</button></div></td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function resolveVal(raw, baseCap, mode) {
-      const v = Math.max(0, Number(raw) || 0);
-      const res = mode === "percent" ? (baseCap * v) / 100 : v;
-      return Number(res.toFixed(2));
-    }
-
-    function addEntry(date, statusType, rawVals, note, mode, editIdx = null) {
-      const cr = computeRows();
-      const sameDay = cr.rows.find(r => r.date === date);
-      const baseRow = editIdx !== null ? cr.rows[editIdx] : sameDay;
-      const latestCapital = baseRow ? baseRow.opening : cr.latestCapital;
-      const isNoTrade = statusType === "No Trade";
-
-      const eqP = isNoTrade ? 0 : resolveVal(rawVals.eqP, latestCapital, mode);
-      const eqL = isNoTrade ? 0 : resolveVal(rawVals.eqL, latestCapital, mode);
-      const optP = isNoTrade ? 0 : resolveVal(rawVals.optP, latestCapital, mode);
-      const optL = isNoTrade ? 0 : resolveVal(rawVals.optL, latestCapital, mode);
-      const comP = isNoTrade ? 0 : resolveVal(rawVals.comP, latestCapital, mode);
-      const comL = isNoTrade ? 0 : resolveVal(rawVals.comL, latestCapital, mode);
-
-      const deposit = resolveVal(rawVals.deposit, latestCapital, "amount");
-      const withdraw = resolveVal(rawVals.withdraw, latestCapital, "amount");
-
-      const totalLoss = eqL + optL + comL;
-      const isDepositOnly = deposit > 0 && eqP === 0 && eqL === 0 && optP === 0 && optL === 0 && comP === 0 && comL === 0 && withdraw === 0;
-
-      const newEntry = {
-        date,
-        statusType: isDepositOnly ? "Traded" : (isNoTrade ? "No Trade" : "Traded"),
-        eqP, eqL, optP, optL, comP, comL,
-        deposit, withdraw,
-        note: (note || "").trim()
-      };
-      if (editIdx !== null) state.entries[editIdx] = newEntry; else state.entries.push(newEntry);
-      const countBefore = state.entries.length;
-      state.entries = mergeByDate(state.entries);
-      if (state.entries.length !== countBefore) whatIfSkip.clear();
-
-      saveState(true);
-      renderAll();
-
-      const maxLossPct = Number(state.settings.maxLossPct) || 2;
-      const lossPctActual = latestCapital > 0 ? (totalLoss / latestCapital) * 100 : 0;
-      if (!isNoTrade && !isDepositOnly && lossPctActual > maxLossPct + 0.001) {
-        return `Entry saved & synced! Warning: Daily loss (${lossPctActual.toFixed(2)}%) exceeded your ${maxLossPct}% Daily Loss Stop.`;
-      }
-      return editIdx !== null ? "Entry updated & synced!" : "Entry saved & synced!";
-    }
-
-    function resetEntryForm() {
-      editingIdx = null;
-      document.getElementById("eSubmitBtn").textContent = "Add to Tracker";
-      document.getElementById("eCancelBtn").style.display = "none";
-      ["eqProfit", "eqLoss", "optProfit", "optLoss", "comProfit", "comLoss", "cashDeposit", "cashWithdraw"].forEach(id => { document.getElementById(id).value = "0"; });
-      document.getElementById("eNote").value = "";
-      document.getElementById("eDate").value = getDefaultTradingDateStr();
-      document.getElementById("eStatusType").value = "Traded";
-      updateEntryModeUI();
-    }
-
-    window.editEntry = function(idx) {
-      const e = state.entries[idx];
-      if (!e) return;
-      editingIdx = idx;
-      eMode = "amount";
-      document.querySelectorAll("#eModeSwitch .mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "amount"));
-      document.getElementById("eStatusType").value = e.statusType === "No Trade" ? "No Trade" : "Traded";
-      document.getElementById("eDate").value = e.date || "";
-      const set = (id, v) => { document.getElementById(id).value = v || 0; };
-      set("eqProfit", e.eqP); set("eqLoss", e.eqL); set("optProfit", e.optP); set("optLoss", e.optL);
-      set("comProfit", e.comP); set("comLoss", e.comL); set("cashDeposit", e.deposit); set("cashWithdraw", e.withdraw);
-      document.getElementById("eNote").value = e.note || "";
-      updateEntryModeUI();
-      document.getElementById("eSubmitBtn").textContent = "Update Entry #" + (idx + 1);
-      document.getElementById("eCancelBtn").style.display = "";
-      document.querySelector('.tab-btn[data-tab="entry"]').click();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-
-    window.deleteEntry = function(idx) {
-      if (!confirm("Delete this entry?")) return;
-      resetEntryForm();
-      state.entries.splice(idx, 1);
-      whatIfSkip.clear();
-      saveState(true);
-      renderAll();
-    };
-
-    function renderStats(rows, startCap, totalPnl, ratePct, maxLossPct) {
-      const t = rows.filter(r => r.statusType === "Traded" && !(r.deposit > 0 && r.profit === 0 && r.loss === 0 && r.withdraw === 0));
-      const w = t.filter(r => r.tradingPnl > 0), l = t.filter(r => r.tradingPnl < 0);
-      const sum = a => a.reduce((x, r) => x + r.tradingPnl, 0);
-      const gp = sum(w), gl = Math.abs(sum(l));
-      const best = t.length ? t.reduce((a, b) => b.tradingPnl > a.tradingPnl ? b : a) : null;
-      const worst = t.length ? t.reduce((a, b) => b.tradingPnl < a.tradingPnl ? b : a) : null;
-      let streak = 0, type = 0;
-      for (let i = t.length - 1; i >= 0; i--) {
-        const sg = Math.sign(t[i].tradingPnl);
-        if (sg === 0) break;
-        if (!type) type = sg;
-        if (sg !== type) break;
-        streak++;
-      }
-      const ideal = startCap * Math.pow(1 + ratePct / 100, t.length);
-      const diff = (startCap + totalPnl) - ideal;
-      const breaches = t.filter(r => r.actualPct < -maxLossPct - 0.001).length;
-      const f = (label, val, cls = "") => `<div class="stat"><span>${label}</span><b class="${cls}">${val}</b></div>`;
-      document.getElementById("statGrid").innerHTML = [
-        f("Win Rate", t.length ? (w.length / t.length * 100).toFixed(0) + "% (" + w.length + "W / " + l.length + "L)" : "–"),
-        f("Avg Win Day", w.length ? formatINR(gp / w.length) : "–", "green"),
-        f("Avg Loss Day", l.length ? "-" + formatINR(gl / l.length) : "–", "red"),
-        f("Profit Factor", gl > 0 ? (gp / gl).toFixed(2) : (gp > 0 ? "∞" : "–")),
-        f("Best Day", best ? formatINR(best.tradingPnl) : "–", "green"),
-        f("Worst Day", worst ? formatINR(worst.tradingPnl) : "–", "red"),
-        f("Current Streak", streak ? streak + (type > 0 ? " wins 🔥" : " losses") : "–", type > 0 ? "green" : "red"),
-        f("Vs Plan (" + t.length + " days)", t.length ? (diff >= 0 ? "+" : "") + formatINR(diff) + (diff >= 0 ? " ahead" : " behind") : "–", diff >= 0 ? "green" : "red"),
-        f("Stop-Loss Breaches", breaches, breaches ? "red" : "green")
-      ].join("");
-
-      const months = {};
-      t.forEach(r => {
-        const k = (r.date || "").slice(0, 7) || "Unknown";
-        (months[k] = months[k] || { pnl: 0, d: 0, w: 0 });
-        months[k].pnl += r.tradingPnl; months[k].d++; if (r.tradingPnl > 0) months[k].w++;
-      });
-      const keys = Object.keys(months).sort().reverse();
-      document.getElementById("monthSummary").innerHTML = keys.length
-        ? `<table class="metric-table" style="min-width:0;"><thead><tr><th>Month</th><th>Days</th><th>Win%</th><th style="text-align:right;">P&amp;L</th></tr></thead><tbody>` +
-          keys.map(k => { const m = months[k]; return `<tr><td>${k}</td><td>${m.d}</td><td>${(m.w / m.d * 100).toFixed(0)}%</td><td class="metric-val ${m.pnl >= 0 ? "green" : "red"}">${(m.pnl >= 0 ? "+" : "") + formatINR(m.pnl)}</td></tr>`; }).join("") +
-          `</tbody></table>`
-        : `<div class="card-sub">No traded days yet.</div>`;
-    }
-
-    function renderProjectionChart(currentCap, targetCap, ratePct) {
-      const canvas = document.getElementById("projCanvas");
-      const ctx = canvas.getContext("2d");
-      const dpr = window.devicePixelRatio || 1;
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (w < 50) return;
-      canvas.width = w * dpr; canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-
-      const rate = ratePct / 100;
-      const summaryEl = document.getElementById("projSummary");
-      const badgeEl = document.getElementById("projDaysBadge");
-
-      if (currentCap <= 0 || rate <= 0 || currentCap >= targetCap) {
-        summaryEl.textContent = currentCap >= targetCap
-          ? "Goal achieved! Your capital has reached the target."
-          : "Positive capital and daily target rate are required to calculate projection.";
-        badgeEl.textContent = currentCap >= targetCap ? "Target Reached!" : "N/A";
-        return;
-      }
-
-      const daysNeeded = Math.ceil(Math.log(targetCap / currentCap) / Math.log(1 + rate));
-      const approxMonths = (daysNeeded / 21).toFixed(1);
-      const approxYears = (daysNeeded / 252).toFixed(2);
-
-      summaryEl.textContent =
-        `From Latest Capital (${formatINR(currentCap)}) to ${formatINR(targetCap)} at ${ratePct}% daily compounding: approx. ${daysNeeded} trading days (~${approxMonths} months / ~${approxYears} years).`;
-      badgeEl.textContent = `${daysNeeded} Trading Days Left`;
-
-      const points = [];
-      const steps = 25;
-      for (let s = 0; s <= steps; s++) {
-        const d = Math.round((s / steps) * daysNeeded);
-        const val = currentCap * Math.pow(1 + rate, d);
-        points.push({ d, val });
-      }
-
-      const pad = { top: 24, right: 24, bottom: 44, left: w < 500 ? 58 : 82 };
-      const plotW = w - pad.left - pad.right;
-      const plotH = h - pad.top - pad.bottom;
-      const maxVal = Math.max(...points.map(p => p.val));
-      const minVal = Math.min(...points.map(p => p.val));
-
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-      ctx.lineWidth = 1;
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "12px system-ui";
-
-      for (let i = 0; i <= 5; i++) {
-        const ratio = i / 5;
-        const y = pad.top + plotH - ratio * plotH;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(w - pad.right, y);
-        ctx.stroke();
-
-        const valLabel = minVal + ratio * (maxVal - minVal);
-        const labelText = valLabel >= 100000
-          ? "₹" + (valLabel / 100000).toFixed(1) + "L"
-          : "₹" + Math.round(valLabel / 1000) + "K";
-        ctx.fillText(labelText, 8, y + 4);
-      }
-
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      points.forEach((p, idx) => {
-        const x = pad.left + (idx / steps) * plotW;
-        const ratioY = maxVal === minVal ? 0 : (p.val - minVal) / (maxVal - minVal);
-        const y = pad.top + plotH - ratioY * plotH;
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      ctx.fillStyle = "#94a3b8";
-      [0, 5, 10, 15, 20, 25].forEach(idx => {
-        const p = points[idx];
-        const x = pad.left + (idx / steps) * plotW;
-        ctx.fillText(`D${p.d}`, x - 12, h - 14);
-      });
-    }
-
-    document.querySelectorAll("#eModeSwitch .mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#eModeSwitch .mode-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        eMode = btn.dataset.mode;
-        updateEntryModeUI();
-      });
-    });
-
-    document.getElementById("eStatusType").addEventListener("change", updateEntryModeUI);
-
-    ["cashDeposit", "eqProfit", "eqLoss", "optProfit", "optLoss", "comProfit", "comLoss"].forEach(id => {
-      document.getElementById(id).addEventListener("input", updateEntryModeUI);
-    });
-
-    document.getElementById("nextTradingDayBtn").addEventListener("click", () => {
-      const dateInput = document.getElementById("eDate");
-      dateInput.value = getNextTradingDayStr(dateInput.value);
-    });
-
-    window.toggleWhatIf = function(idx, on) {
-      if (on) whatIfSkip.add(idx); else whatIfSkip.delete(idx);
-      renderAll();
-    };
-
-    document.getElementById("toggleHidePanelBtn").addEventListener("click", () => {
-      const panel = document.getElementById("journalHidePanel");
-      const open = panel.style.display === "none";
-      panel.style.display = open ? "flex" : "none";
-      document.getElementById("trackerTable").classList.toggle("wi-open", open);
-    });
-
-    document.getElementById("wiSelLossBtn").addEventListener("click", () => {
-      computeRows().rows.forEach(r => { if (r.tradingPnl < 0) whatIfSkip.add(r.origIndex); });
-      renderAll();
-    });
-    document.getElementById("wiSelProfitBtn").addEventListener("click", () => {
-      computeRows().rows.forEach(r => { if (r.tradingPnl > 0) whatIfSkip.add(r.origIndex); });
-      renderAll();
-    });
-    document.getElementById("wiClearBtn").addEventListener("click", () => {
-      whatIfSkip.clear();
-      renderAll();
-    });
-    document.getElementById("wiHideRows").addEventListener("change", renderAll);
-
-    document.querySelectorAll(".chip-btn[data-cap]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.getElementById("setStartCap").value = btn.dataset.cap;
-      });
-    });
-
-    document.querySelectorAll(".chip-btn[data-target]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.getElementById("setTargetCap").value = btn.dataset.target;
-      });
-    });
-
-    document.querySelectorAll(".chip-btn[data-rate]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.getElementById("setDailyRate").value = btn.dataset.rate;
-      });
-    });
-
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(btn.dataset.tab).classList.add("active");
-        document.body.dataset.tab = btn.dataset.tab;
-        if (btn.dataset.tab === "projection") {
-          const { latestCapital } = computeRows();
-          renderProjectionChart(latestCapital, Number(state.settings.targetCapital) || 10000000, Number(state.settings.dailyRatePct) || 1);
-        }
-      });
-    });
-
-    document.getElementById("eDate").value = getDefaultTradingDateStr();
-
-    document.getElementById("entryForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const submittedDate = document.getElementById("eDate").value;
-      const rawVals = {
-        eqP: document.getElementById("eqProfit").value,
-        eqL: document.getElementById("eqLoss").value,
-        optP: document.getElementById("optProfit").value,
-        optL: document.getElementById("optLoss").value,
-        comP: document.getElementById("comProfit").value,
-        comL: document.getElementById("comLoss").value,
-        deposit: document.getElementById("cashDeposit").value,
-        withdraw: document.getElementById("cashWithdraw").value
-      };
-      const wasEditing = editingIdx !== null;
-      const msg = addEntry(
-        submittedDate,
-        document.getElementById("eStatusType").value,
-        rawVals,
-        document.getElementById("eNote").value,
-        eMode,
-        editingIdx
-      );
-      if (wasEditing) {
-        resetEntryForm();
-      } else {
-        ["eqProfit", "eqLoss", "optProfit", "optLoss", "comProfit", "comLoss", "cashDeposit", "cashWithdraw"].forEach(id => {
-          document.getElementById(id).value = "0";
-        });
-        document.getElementById("eNote").value = "";
-        updateEntryModeUI();
-      }
-      const st = document.getElementById("eStatus");
-      st.textContent = msg;
-      st.className = "status-msg " + (msg.includes("Warning") ? "warn-msg" : "");
-      setTimeout(() => { st.textContent = ""; st.className = "status-msg"; }, 4000);
-    });
-
-    document.getElementById("eCancelBtn").addEventListener("click", resetEntryForm);
-
-    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-      const rawStop = Number(document.getElementById("setMaxLoss").value) || 2;
-      const cappedStop = Math.min(2, Math.max(0.1, rawStop));
-
-      state.settings.startCapital = Math.max(1, Number(document.getElementById("setStartCap").value) || 100000);
-      state.settings.targetCapital = Math.max(100, Number(document.getElementById("setTargetCap").value) || 10000000);
-      state.settings.dailyRatePct = Math.max(0.01, Number(document.getElementById("setDailyRate").value) || 1);
-      state.settings.maxLossPct = cappedStop;
-
-      saveState(true);
-      renderAll();
-      document.getElementById("setStatus").textContent =
-        `Settings saved & synced! Max Daily Loss Stop set to ${cappedStop}%.`;
-      setTimeout(() => { document.getElementById("setStatus").textContent = ""; }, 3000);
-    });
-
-    document.getElementById("resetAllBtn").addEventListener("click", () => {
-      if (confirm("Clear all entries? Settings will be kept.")) {
-        state.entries = [];
-        whatIfSkip.clear();
-        saveState(true);
-        renderAll();
-      }
-    });
-
-    document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      const { rows } = computeRows();
-      const headers = ["Sl No", "Date", "Status", "Opening Capital", "Equity Net", "Options Net", "Commodity Net", "Trading PnL", "Deposit", "Withdraw", "Actual %", "Vs Target %", "Closing Capital", "Next Day Target", "Note"];
-      const csvLines = [
-        headers.join(","),
-        ...rows.map(r => [
-          r.index,
-          r.date,
-          r.statusType,
-          r.opening,
-          r.eqNet,
-          r.optNet,
-          r.comNet,
-          r.tradingPnl,
-          r.deposit,
-          r.withdraw,
-          r.actualPct.toFixed(2) + "%",
-          r.variancePct.toFixed(2) + "%",
-          r.closing,
-          r.nextTarget.toFixed(2),
-          `"${(r.note || "").replace(/"/g, '""')}"`
-        ].join(","))
-      ];
-      const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "trading_tracker.csv";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("exportJsonBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "trading_tracker_backup.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById("importJsonInput").addEventListener("change", e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (parsed && parsed.settings && Array.isArray(parsed.entries)) {
-            state = normalizeState(parsed);
-            whatIfSkip.clear();
-            saveState(true);
-            renderAll();
-            alert("Backup restored & synced!");
-          } else {
-            alert("Invalid backup file.");
-          }
-        } catch {
-          alert("Could not read backup file.");
-        }
-      };
-      reader.readAsText(file);
-    });
-
-    (function () {
-      let sx = 0, sy = 0, st = 0, ok = false, drag = false, sec = null, idx = 0;
-      const btns = () => Array.from(document.querySelectorAll(".tab-btn"));
-      const scrollableX = el => {
-        for (; el && el !== document.body; el = el.parentElement) {
-          const ox = getComputedStyle(el).overflowX;
-          if ((ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 2) return true;
-        }
-        return false;
-      };
-      const reset = animate => {
-        if (!sec) return;
-        sec.style.transition = animate ? "transform 0.2s ease, opacity 0.2s ease" : "none";
-        sec.style.transform = "";
-        sec.style.opacity = "";
-      };
-      document.addEventListener("touchstart", e => {
-        const t = e.touches[0];
-        sx = t.clientX; sy = t.clientY; st = Date.now(); drag = false;
-        ok = e.touches.length === 1 && e.target !== document.activeElement && !e.target.closest("input[type=range]") && !scrollableX(e.target);
-        const b = btns();
-        idx = b.findIndex(x => x.classList.contains("active"));
-        sec = idx >= 0 ? document.getElementById(b[idx].dataset.tab) : null;
-        if (!sec) ok = false;
-      }, { passive: true });
-      document.addEventListener("touchmove", e => {
-        if (!ok) return;
-        const t = e.touches[0];
-        const dx = t.clientX - sx, dy = t.clientY - sy;
-        if (!drag) {
-          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) drag = true;
-          else if (Math.abs(dy) > 12) { ok = false; return; }
-          else return;
-        }
-        const total = btns().length;
-        const atEdge = (dx < 0 && idx === total - 1) || (dx > 0 && idx === 0);
-        const d = dx * (atEdge ? 0.2 : 0.6);
-        sec.style.transition = "none";
-        sec.style.transform = "translateX(" + d + "px)";
-      }, { passive: true });
-      document.addEventListener("touchend", e => {
-        if (!ok || !drag) { ok = false; return; }
-        const dx = e.changedTouches[0].clientX - sx;
-        const b = btns();
-        const n = dx < 0 ? idx + 1 : idx - 1;
-        const commit = Math.abs(dx) > Math.max(40, window.innerWidth * 0.12) || (Date.now() - st < 400 && Math.abs(dx) > 25);
-        if (commit && n >= 0 && n < b.length) {
-          reset(false);
-          b[n].click();
-          const ns = document.getElementById(b[n].dataset.tab);
-          ns.classList.remove("slide-l", "slide-r");
-          void ns.offsetWidth;
-          ns.classList.add(dx < 0 ? "slide-r" : "slide-l");
-          setTimeout(() => ns.classList.remove("slide-l", "slide-r"), 320);
-          window.scrollTo({ top: 0 });
-        } else {
-          reset(true);
-        }
-        drag = false; ok = false;
-      }, { passive: true });
-      document.addEventListener("touchcancel", () => { reset(true); drag = false; ok = false; }, { passive: true });
-    })();
-
-    window.addEventListener("resize", () => { if (document.getElementById("projection").classList.contains("active")) renderAll(); });
+    window.addEventListener("resize", () => { if (document.getElementById("stats").classList.contains("active")) renderAll(); });
     renderAll();
   </script>
-</body>
-</html>
 </body>
 </html>
